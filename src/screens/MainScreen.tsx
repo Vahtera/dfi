@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from "react";
-import type { AppCategoryName, SettingState } from "../types";
+import type { AppCategoryName, AppEntry, SettingState } from "../types";
 import type { ScrollBoxRenderable } from "@opentui/core";
 import { SelectionState } from "../state/selection";
 import { stateToIntent } from "../parsers/options";
@@ -36,7 +36,7 @@ export function MainScreen({
       <text fg="gray">
         Select settings and applications, then press `c` to confirm.
       </text>
-      <box style={{ flexDirection: "row", flexGrow: 1, marginTop: 1 }}>
+      <box style={{ flexDirection: "row", flexGrow: 1, minHeight: 0, marginTop: 1 }}>
         <SettingsPanel
           dims={dims}
           settings={settings}
@@ -128,6 +128,20 @@ function AppsPanel({
   const order: AppCategoryName[] = ["apps", "python_apps", "guiapps", "extras"];
   const ROWS_PER_CATEGORY = 10;
 
+  /** Show only the user-facing part of an entry, keeping `entry.raw` intact for serialization. */
+  const getDisplayName = useCallback(
+    (entry: AppEntry, category: AppCategoryName): string => {
+      if (category === "guiapps") {
+        return entry.raw.split("|")[0]?.trim() ?? entry.raw;
+      }
+      if (category === "extras") {
+        return entry.raw.split("::")[0]?.trim() ?? entry.raw;
+      }
+      return entry.raw;
+    },
+    [],
+  );
+
   const scrollRefs = useRef<Record<AppCategoryName, ScrollBoxRenderable | null>>({
     apps: null,
     python_apps: null,
@@ -147,10 +161,12 @@ function AppsPanel({
   }, [focusedPanel, focusedIndex, selection]);
 
   return (
-    <box style={{ flexDirection: "column", width, shouldFill: true }}>
+    <box style={{ flexDirection: "column", width, flexGrow: 1, minHeight: 0,shouldFill: true }}>
       {order.map((cat) => {
         const entries = selection.getCategory(cat);
         const catFocused = focusedPanel === cat;
+        const isCli = cat === "apps";
+
         return (
           <box
             key={cat}
@@ -159,30 +175,38 @@ function AppsPanel({
               border: true,
               borderColor: catFocused ? "cyan" : "gray",
               marginBottom: 1,
+              flexGrow: isCli ? 1 : 0,
+              flexShrink: isCli ? 1 : 0,
+              minHeight: 0,
+              overflow: "hidden",
             }}
             title={CATEGORY_LABELS[cat]}
             titleColor={catFocused ? "cyan" : "gray"}
           >
-            <box
+            {/* <box
               style={{
                 flexDirection: "row",
-                marginBottom: 1,
-                borderColor: catFocused ? "cyan" : "gray",
-                border: ["bottom"],
+                //marginBottom: 1,
+                //borderColor: catFocused ? "cyan" : "gray",
+                //border: ["bottom"],
               }}
             >
               <text fg="gray">
                 {"  "}
                 {selection.getSelectedCount(cat)}/{selection.getTotalCount(cat)}
               </text>
-            </box>
+            </box> */}
+
             <scrollbox
               ref={(el) => {
                 scrollRefs.current[cat] = el as ScrollBoxRenderable | null;
               }}
               style={{
                 flexDirection: "column",
-                height: entries.length > 0 ? Math.min(entries.length, 8) : 1,
+                flexGrow: isCli ? 1 : 0,
+                flexShrink: isCli ? 1 : 0,
+                minHeight: 0,
+                height: entries.length > 0 ? Math.min(entries.length, 6) : 1,
                 shouldFill: false,
               }}
             >
@@ -201,7 +225,7 @@ function AppsPanel({
                     <text fg={entry.selected ? "green" : "gray"}>
                       [{entry.selected ? "✓" : " "}]
                     </text>
-                    <text fg="white">{entry.raw}</text>
+                    <text fg="white">{getDisplayName(entry, cat)}</text>
                   </box>
                 );
               })}

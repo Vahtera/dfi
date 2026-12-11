@@ -87,7 +87,7 @@ export function App() {
         case "down":
           moveFocus(1);
           break;
-        case " ":
+        case "space":
         case "return":
           toggleFocused();
           break;
