@@ -1,0 +1,25 @@
+{
+  "name": "dfi",
+  "version": "0.1.0",
+  "description": "DFI — Dotfiles Installer, a standalone interactive TUI wrapper around the Vahtera/dotfiles installer",
+  "dependencies": {
+    "@opentui/core": "^0.9.17",
+    "@opentui/react": "^0.9.17",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "start": "bun run src/App.tsx",
+    "test": "bun test"
+  },
+  "bun": {
+    "bun.test": {
+      "testTimeout": 5000
+    }
+  }
+}
