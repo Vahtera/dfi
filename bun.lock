@@ -9,6 +9,7 @@
         "react": "^19.3.1",
       },
       "devDependencies": {
+        "@opentui/core-linux-x64-musl": "0.9.17",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.3",
         "typescript": "^7.0.2",

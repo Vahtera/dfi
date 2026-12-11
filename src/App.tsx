@@ -51,6 +51,17 @@ export function App() {
   const settingsMap = useMemo(() => selectionRef.current.getAllSettings(), [version]);
   const categoriesMap = useMemo(() => selectionRef.current.getAllCategories(), [version]);
 
+  /** Resolve a caller-supplied dotfiles directory (--dotfiles-dir flag or DFI_DOTFILES_DIR env). */
+  function resolveProvidedDotfilesDir(): string | null {
+    if (process.env.DFI_DOTFILES_DIR) return process.env.DFI_DOTFILES_DIR;
+    const args = process.argv.slice(2);
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === "--dotfiles-dir" && args[i + 1] !== undefined) return args[i + 1];
+      if (args[i].startsWith("--dotfiles-dir=")) return args[i].slice("--dotfiles-dir=".length);
+    }
+    return null;
+  }
+
   useKeyboard(
     (event) => {
       const { name, ctrl } = event;
@@ -111,8 +122,20 @@ export function App() {
     if (loadedRef.current) return;
     loadedRef.current = true;
 
+    const providedDir = resolveProvidedDotfilesDir();
+
     try {
-      const { dir: cloneDir, tmpDir } = cloneDotfiles();
+      let cloneDir: string;
+      let tmpDir: string | null = null;
+
+      if (providedDir) {
+        cloneDir = providedDir;
+      } else {
+        const { dir, tmpDir: t } = cloneDotfiles();
+        cloneDir = dir;
+        tmpDir = t;
+      }
+
       const optionsText = fs.readFileSync(path.join(cloneDir, "options.list"), "utf8");
       const appsText = fs.readFileSync(path.join(cloneDir, "apps.list"), "utf8");
 
@@ -121,7 +144,7 @@ export function App() {
 
       selectionRef.current.initialize(parsedOptions.settings, parsedApps.categories);
       bump();
-      ctxRef.current = { cloneDir, tmpDir, optionsText, appsText };
+      ctxRef.current = { cloneDir, tmpDir: tmpDir ?? "", optionsText, appsText };
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setScreen("error");
